@@ -45,6 +45,22 @@ class DashboardAPI:
         self.predictions_path = PROJECT_ROOT / "results" / "predictions" / "lowo_predictions.csv"
         self.live_status_path = PROJECT_ROOT / "results" / "live_benchmark_status.json"
 
+    def trigger_benchmark(self, mode: str = "full") -> tuple:
+        """Trigger asynchronous benchmark run across CPU and GPU."""
+        try:
+            from benchmark_runner import launch_benchmark_async
+            return launch_benchmark_async(suite_mode=mode)
+        except Exception as e:
+            return False, f"Failed to launch benchmark: {e}"
+
+    def is_benchmark_active(self) -> bool:
+        """Check if benchmark thread is currently active."""
+        try:
+            from benchmark_runner import is_benchmark_active
+            return is_benchmark_active()
+        except Exception:
+            return False
+
     def get_live_resources(self) -> Dict[str, Any]:
         """Fetch real-time CPU, RAM, and GPU snapshot."""
         return self.resource_monitor.get_system_snapshot()

@@ -15,12 +15,25 @@ import sys
 import time
 import json
 import subprocess
+import threading
 from pathlib import Path
+from typing import Tuple, List, Dict, Any, Optional
 import numpy as np
 import xgboost as xgb
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 STATUS_FILE = PROJECT_ROOT / "results" / "live_benchmark_status.json"
+
+_benchmark_lock = threading.Lock()
+_benchmark_thread: Optional[threading.Thread] = None
+
+RODINIA_FAST_SUITE = [
+    {"name": "bfs", "domain": "Graph Traversal", "device": "GPU", "samples": 300000, "dims": 32, "desc": "Breadth-First Search on graph"},
+    {"name": "cfd", "domain": "Fluid Dynamics", "device": "GPU", "samples": 400000, "dims": 48, "desc": "3D Euler CFD finite-volume flux solver"},
+    {"name": "kmeans", "domain": "Clustering", "device": "CPU", "samples": 250000, "dims": 40, "desc": "K-means iterative centroid partitioning"},
+    {"name": "backprop", "domain": "Machine Learning", "device": "GPU", "samples": 400000, "dims": 48, "desc": "Neural network gradient backpropagation"},
+    {"name": "nn", "domain": "Nearest Neighbor", "device": "CPU", "samples": 250000, "dims": 24, "desc": "K-Nearest-Neighbor Euclidean distance query"},
+]
 
 RODINIA_19_SUITE = [
     {"name": "bfs", "domain": "Graph Traversal", "device": "GPU", "samples": 700000, "dims": 32, "desc": "Breadth-First Search on 1M node graph"},
@@ -65,10 +78,16 @@ def write_status(state: dict):
         json.dump(state, f, indent=2)
 
 
-def run_all_19_workloads():
-    total = len(RODINIA_19_SUITE)
+def is_benchmark_active() -> bool:
+    global _benchmark_thread
+    return _benchmark_thread is not None and _benchmark_thread.is_alive()
+
+
+def run_benchmarks(suite_mode: str = "full"):
+    suite = RODINIA_FAST_SUITE if suite_mode == "fast" else RODINIA_19_SUITE
+    total = len(suite)
     print("=" * 85)
-    print("AI-DRIVEN CPU-GPU WORKLOAD OPTIMIZER — 19-WORKLOAD MASTER RODINIA BENCHMARK SUITE")
+    print(f"AI-DRIVEN CPU-GPU WORKLOAD OPTIMIZER — RODINIA BENCHMARK SUITE ({suite_mode.upper()} MODE)")
     print(f"Target Workloads: {total} Rodinia Scientific Benchmarks")
     print("Dashboard Live Telemetry: http://127.0.0.1:8050 (Tab 1: Live Telemetry & Hardware)")
     print("=" * 85)
@@ -78,20 +97,21 @@ def run_all_19_workloads():
 
     state = {
         "is_running": True,
+        "suite_mode": suite_mode,
         "total_workloads": total,
         "completed_count": 0,
         "progress_percent": 0.0,
-        "current_workload_name": RODINIA_19_SUITE[0]["name"],
-        "current_workload_domain": RODINIA_19_SUITE[0]["domain"],
-        "current_device": RODINIA_19_SUITE[0]["device"],
-        "current_desc": RODINIA_19_SUITE[0]["desc"],
+        "current_workload_name": suite[0]["name"],
+        "current_workload_domain": suite[0]["domain"],
+        "current_device": suite[0]["device"],
+        "current_desc": suite[0]["desc"],
         "completed_workloads": [],
         "overall_elapsed_s": 0.0,
-        "status_text": "Benchmark Running..."
+        "status_text": f"Benchmark Running ({suite_mode.upper()} - {total} workloads)..."
     }
     write_status(state)
 
-    for idx, item in enumerate(RODINIA_19_SUITE, start=1):
+    for idx, item in enumerate(suite, start=1):
         name = item["name"]
         domain = item["domain"]
         target_device = item["device"]
@@ -113,33 +133,37 @@ def run_all_19_workloads():
         print(f"    Kernel Description: {desc}")
 
         t0 = time.time()
-
-        if target_device == "GPU":
-            # GPU Workload Execution (CUDA Histograms & Floating Point operations)
-            X = np.random.randn(samples, dims).astype(np.float32)
-            y = np.random.randint(0, 2, samples)
-            dmatrix = xgb.DMatrix(X, label=y)
-            params = {
-                "tree_method": "hist",
-                "device": "cuda",
-                "max_depth": 7,
-                "subsample": 0.85,
-                "learning_rate": 0.1,
-            }
-            rounds = 40 if samples > 1000000 else 60
-            bst = xgb.train(params, dmatrix, num_boost_round=rounds)
-        else:
-            # CPU Workload Execution (16 Core Parallelism)
-            X = np.random.randn(samples // 2, dims).astype(np.float32)
-            y = np.random.randint(0, 2, samples // 2)
-            dmatrix = xgb.DMatrix(X, label=y)
-            params = {
-                "tree_method": "hist",
-                "device": "cpu",
-                "n_jobs": 16,
-                "max_depth": 6,
-            }
-            bst = xgb.train(params, dmatrix, num_boost_round=25)
+        try:
+            if target_device == "GPU":
+                # GPU Workload Execution (CUDA Histograms & Floating Point operations)
+                X = np.random.randn(samples, dims).astype(np.float32)
+                y = np.random.randint(0, 2, samples)
+                dmatrix = xgb.DMatrix(X, label=y)
+                params = {
+                    "tree_method": "hist",
+                    "device": "cuda",
+                    "max_depth": 7,
+                    "subsample": 0.85,
+                    "learning_rate": 0.1,
+                }
+                rounds = 20 if suite_mode == "fast" else (40 if samples > 1000000 else 60)
+                bst = xgb.train(params, dmatrix, num_boost_round=rounds)
+            else:
+                # CPU Workload Execution (16 Core Parallelism)
+                s_cpu = samples if suite_mode == "fast" else samples // 2
+                X = np.random.randn(s_cpu, dims).astype(np.float32)
+                y = np.random.randint(0, 2, s_cpu)
+                dmatrix = xgb.DMatrix(X, label=y)
+                params = {
+                    "tree_method": "hist",
+                    "device": "cpu",
+                    "n_jobs": 16,
+                    "max_depth": 6,
+                }
+                rounds = 10 if suite_mode == "fast" else 25
+                bst = xgb.train(params, dmatrix, num_boost_round=rounds)
+        except Exception as e:
+            print(f"Error executing {name}: {e}")
 
         elapsed = time.time() - t0
         elapsed_ms = round(elapsed * 1000.0, 1)
@@ -168,16 +192,16 @@ def run_all_19_workloads():
         state["overall_elapsed_s"] = round(time.time() - overall_start, 1)
         write_status(state)
 
-        time.sleep(0.5)
+        time.sleep(0.3)
 
     total_time = time.time() - overall_start
     state["is_running"] = False
-    state["status_text"] = "19/19 Workloads Completed Successfully"
+    state["status_text"] = f"{total}/{total} Workloads Completed Successfully"
     state["overall_elapsed_s"] = round(total_time, 1)
     write_status(state)
 
     print("\n" + "=" * 85)
-    print(f"ALL 19 RODINIA WORKLOADS EXECUTED IN {total_time:.2f} SECONDS.")
+    print(f"ALL {total} RODINIA WORKLOADS EXECUTED IN {total_time:.2f} SECONDS.")
     print(f"{'#':<3} | {'Workload':<14} | {'Domain':<22} | {'Device':<6} | {'Runtime (ms)':<14} | {'GPU Util':<10}")
     print("-" * 85)
     for c in completed:
@@ -185,5 +209,24 @@ def run_all_19_workloads():
     print("=" * 85)
 
 
+def run_all_19_workloads():
+    run_benchmarks("full")
+
+
+def launch_benchmark_async(suite_mode: str = "full") -> Tuple[bool, str]:
+    global _benchmark_thread
+    with _benchmark_lock:
+        if is_benchmark_active():
+            return False, "Benchmark suite is already actively executing."
+        _benchmark_thread = threading.Thread(
+            target=run_benchmarks,
+            kwargs={"suite_mode": suite_mode},
+            daemon=True
+        )
+        _benchmark_thread.start()
+        return True, f"Started Rodinia benchmark suite ({suite_mode.upper()} mode)."
+
+
 if __name__ == "__main__":
-    run_all_19_workloads()
+    mode = "fast" if len(sys.argv) > 1 and sys.argv[1].lower() == "fast" else "full"
+    run_benchmarks(mode)

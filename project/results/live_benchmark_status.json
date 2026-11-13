@@ -1,5 +1,6 @@
 {
   "is_running": false,
+  "suite_mode": "full",
   "total_workloads": 19,
   "completed_count": 19,
   "progress_percent": 100.0,
@@ -13,192 +14,192 @@
       "name": "bfs",
       "domain": "Graph Traversal",
       "device": "GPU",
-      "runtime_ms": 2669.4,
-      "vram_mb": 220.0,
-      "gpu_util": 55.0,
-      "timestamp": "23:03:10"
+      "runtime_ms": 4447.0,
+      "vram_mb": 122.0,
+      "gpu_util": 71.0,
+      "timestamp": "21:11:41"
     },
     {
       "index": 2,
       "name": "cfd",
       "domain": "Fluid Dynamics",
       "device": "GPU",
-      "runtime_ms": 2821.5,
-      "vram_mb": 244.0,
-      "gpu_util": 1.0,
-      "timestamp": "23:03:13"
+      "runtime_ms": 2151.4,
+      "vram_mb": 146.0,
+      "gpu_util": 83.0,
+      "timestamp": "21:11:44"
     },
     {
       "index": 3,
       "name": "hotspot",
       "domain": "Thermal Simulation",
       "device": "GPU",
-      "runtime_ms": 1951.6,
-      "vram_mb": 228.0,
-      "gpu_util": 42.0,
-      "timestamp": "23:03:16"
+      "runtime_ms": 1605.2,
+      "vram_mb": 130.0,
+      "gpu_util": 75.0,
+      "timestamp": "21:11:46"
     },
     {
       "index": 4,
       "name": "lud",
       "domain": "Linear Algebra",
       "device": "GPU",
-      "runtime_ms": 2767.2,
-      "vram_mb": 248.0,
-      "gpu_util": 57.0,
-      "timestamp": "23:03:19"
+      "runtime_ms": 2193.8,
+      "vram_mb": 150.0,
+      "gpu_util": 86.0,
+      "timestamp": "21:11:48"
     },
     {
       "index": 5,
       "name": "kmeans",
       "domain": "Clustering",
       "device": "CPU",
-      "runtime_ms": 1333.9,
-      "vram_mb": 194.0,
+      "runtime_ms": 1019.3,
+      "vram_mb": 96.0,
       "gpu_util": 0.0,
-      "timestamp": "23:03:21"
+      "timestamp": "21:11:50"
     },
     {
       "index": 6,
       "name": "srad",
       "domain": "Image Processing",
       "device": "GPU",
-      "runtime_ms": 1729.0,
-      "vram_mb": 224.0,
-      "gpu_util": 55.0,
-      "timestamp": "23:03:23"
+      "runtime_ms": 1258.3,
+      "vram_mb": 126.0,
+      "gpu_util": 70.0,
+      "timestamp": "21:11:51"
     },
     {
       "index": 7,
       "name": "nn",
       "domain": "Nearest Neighbor",
       "device": "CPU",
-      "runtime_ms": 517.4,
-      "vram_mb": 194.0,
+      "runtime_ms": 641.8,
+      "vram_mb": 96.0,
       "gpu_util": 0.0,
-      "timestamp": "23:03:24"
+      "timestamp": "21:11:52"
     },
     {
       "index": 8,
       "name": "nw",
       "domain": "Bioinformatics",
       "device": "GPU",
-      "runtime_ms": 1491.0,
-      "vram_mb": 224.0,
-      "gpu_util": 68.0,
-      "timestamp": "23:03:26"
+      "runtime_ms": 1368.3,
+      "vram_mb": 126.0,
+      "gpu_util": 74.0,
+      "timestamp": "21:11:54"
     },
     {
       "index": 9,
       "name": "backprop",
       "domain": "Machine Learning",
       "device": "GPU",
-      "runtime_ms": 3103.7,
-      "vram_mb": 256.0,
-      "gpu_util": 58.0,
-      "timestamp": "23:03:30"
+      "runtime_ms": 2404.9,
+      "vram_mb": 158.0,
+      "gpu_util": 74.0,
+      "timestamp": "21:11:57"
     },
     {
       "index": 10,
       "name": "pathfinder",
       "domain": "Grid Traversal",
       "device": "GPU",
-      "runtime_ms": 1771.3,
-      "vram_mb": 224.0,
-      "gpu_util": 56.0,
-      "timestamp": "23:03:32"
+      "runtime_ms": 1357.7,
+      "vram_mb": 126.0,
+      "gpu_util": 59.0,
+      "timestamp": "21:11:58"
     },
     {
       "index": 11,
       "name": "particlefilter",
       "domain": "Monte Carlo",
       "device": "GPU",
-      "runtime_ms": 1999.3,
-      "vram_mb": 234.0,
-      "gpu_util": 52.0,
-      "timestamp": "23:03:35"
+      "runtime_ms": 1732.0,
+      "vram_mb": 136.0,
+      "gpu_util": 78.0,
+      "timestamp": "21:12:00"
     },
     {
       "index": 12,
       "name": "heartwall",
       "domain": "Medical Imaging",
       "device": "GPU",
-      "runtime_ms": 2620.8,
-      "vram_mb": 240.0,
-      "gpu_util": 55.0,
-      "timestamp": "23:03:38"
+      "runtime_ms": 2018.3,
+      "vram_mb": 142.0,
+      "gpu_util": 70.0,
+      "timestamp": "21:12:03"
     },
     {
       "index": 13,
       "name": "b_tree",
       "domain": "Data Structures",
       "device": "CPU",
-      "runtime_ms": 1221.7,
-      "vram_mb": 194.0,
+      "runtime_ms": 508.4,
+      "vram_mb": 96.0,
       "gpu_util": 0.0,
-      "timestamp": "23:03:40"
+      "timestamp": "21:12:04"
     },
     {
       "index": 14,
       "name": "leukocyte",
       "domain": "Cell Detection",
       "device": "GPU",
-      "runtime_ms": 1963.0,
-      "vram_mb": 232.0,
-      "gpu_util": 68.0,
-      "timestamp": "23:03:43"
+      "runtime_ms": 1678.1,
+      "vram_mb": 134.0,
+      "gpu_util": 78.0,
+      "timestamp": "21:12:06"
     },
     {
       "index": 15,
       "name": "streamcluster",
       "domain": "Stream Mining",
       "device": "CPU",
-      "runtime_ms": 1076.1,
-      "vram_mb": 194.0,
-      "gpu_util": 1.0,
-      "timestamp": "23:03:44"
+      "runtime_ms": 890.6,
+      "vram_mb": 96.0,
+      "gpu_util": 0.0,
+      "timestamp": "21:12:07"
     },
     {
       "index": 16,
       "name": "hybridsort",
       "domain": "Parallel Sorting",
       "device": "GPU",
-      "runtime_ms": 2772.4,
-      "vram_mb": 252.0,
-      "gpu_util": 79.0,
-      "timestamp": "23:03:48"
+      "runtime_ms": 2034.6,
+      "vram_mb": 154.0,
+      "gpu_util": 81.0,
+      "timestamp": "21:12:09"
     },
     {
       "index": 17,
       "name": "lavaMD",
       "domain": "Molecular Dynamics",
       "device": "GPU",
-      "runtime_ms": 3020.7,
-      "vram_mb": 262.0,
-      "gpu_util": 78.0,
-      "timestamp": "23:03:51"
+      "runtime_ms": 2818.7,
+      "vram_mb": 164.0,
+      "gpu_util": 80.0,
+      "timestamp": "21:12:13"
     },
     {
       "index": 18,
       "name": "gaussian",
       "domain": "Linear Algebra",
       "device": "GPU",
-      "runtime_ms": 3073.4,
-      "vram_mb": 256.0,
-      "gpu_util": 66.0,
-      "timestamp": "23:03:55"
+      "runtime_ms": 2716.4,
+      "vram_mb": 158.0,
+      "gpu_util": 86.0,
+      "timestamp": "21:12:16"
     },
     {
       "index": 19,
       "name": "mummergpu",
       "domain": "Genomics",
       "device": "GPU",
-      "runtime_ms": 3080.4,
-      "vram_mb": 260.0,
-      "gpu_util": 70.0,
-      "timestamp": "23:03:58"
+      "runtime_ms": 2511.6,
+      "vram_mb": 162.0,
+      "gpu_util": 85.0,
+      "timestamp": "21:12:19"
     }
   ],
-  "overall_elapsed_s": 51.9,
+  "overall_elapsed_s": 42.2,
   "status_text": "19/19 Workloads Completed Successfully"
 }

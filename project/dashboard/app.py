@@ -45,6 +45,51 @@ app.layout = html.Div(style={"fontFamily": "Segoe UI, Arial, sans-serif", "backg
         ])
     ]),
 
+    # Rodinia Benchmark Action Card (Persistent Real-Time Execution Trigger)
+    html.Div(
+        style={"backgroundColor": "#1e293b", "padding": "16px 20px", "borderRadius": "8px", "border": "1px solid #334155", "marginBottom": "20px"},
+        children=[
+            html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center", "flexWrap": "wrap", "gap": "15px"}, children=[
+                html.Div([
+                    html.H3("Rodinia Real-Time Benchmark Runner", style={"margin": "0 0 4px 0", "fontSize": "17px", "color": "#38bdf8", "fontWeight": "700"}),
+                    html.P("Trigger real-time execution across NVIDIA GeForce RTX 5050 GPU (CUDA) and Host CPU (16 Cores).", style={"margin": "0", "color": "#94a3b8", "fontSize": "13px"}),
+                ]),
+                html.Div(style={"display": "flex", "alignItems": "center", "gap": "15px", "flexWrap": "wrap"}, children=[
+                    html.Div([
+                        html.Label("Execution Mode: ", style={"fontSize": "12px", "color": "#94a3b8", "marginRight": "8px"}),
+                        dcc.RadioItems(
+                            id="benchmark-suite-mode",
+                            options=[
+                                {"label": " Full Suite (19 Workloads)", "value": "full"},
+                                {"label": " Fast Demo (5 Workloads)", "value": "fast"},
+                            ],
+                            value="full",
+                            inline=True,
+                            style={"color": "#f8fafc", "fontSize": "13px", "display": "inline-block"}
+                        ),
+                    ]),
+                    html.Button(
+                        "▶ Run Benchmark Suite",
+                        id="btn-run-benchmark",
+                        n_clicks=0,
+                        style={
+                            "backgroundColor": "#0284c7",
+                            "color": "#ffffff",
+                            "border": "none",
+                            "padding": "10px 22px",
+                            "borderRadius": "6px",
+                            "cursor": "pointer",
+                            "fontWeight": "700",
+                            "fontSize": "13px",
+                            "boxShadow": "0 2px 6px rgba(2, 132, 199, 0.4)",
+                        }
+                    ),
+                ])
+            ]),
+            html.Div(id="benchmark-action-msg", style={"marginTop": "8px", "fontSize": "12px", "fontWeight": "600", "minHeight": "18px"}),
+        ]
+    ),
+
     # Main Tab Navigation
     dcc.Tabs(id="main-tabs", value="tab-telemetry", style={"marginBottom": "20px"}, colors={"border": "#334155", "primary": "#38bdf8", "background": "#1e293b"}, children=[
         dcc.Tab(label="1. Live Telemetry & Hardware", value="tab-telemetry", style={"padding": "12px", "fontWeight": "600"}),
@@ -57,8 +102,8 @@ app.layout = html.Div(style={"fontFamily": "Segoe UI, Arial, sans-serif", "backg
     # Content Container
     html.Div(id="tab-content"),
 
-    # Interval timer for live resource polling (2 seconds)
-    dcc.Interval(id="telemetry-interval", interval=2000, n_intervals=0),
+    # Interval timer for live resource polling (1.5 seconds)
+    dcc.Interval(id="telemetry-interval", interval=1500, n_intervals=0),
 ])
 
 
@@ -108,8 +153,12 @@ def update_live_telemetry(n, current_tab):
     cur_desc = bench.get("current_desc", "")
     elapsed = bench.get("overall_elapsed_s", 0.0)
     completed_list = bench.get("completed_workloads", [])
+    suite_mode = bench.get("suite_mode", "full")
 
-    all_names = ['bfs', 'cfd', 'hotspot', 'lud', 'kmeans', 'srad', 'nn', 'nw', 'backprop', 'pathfinder', 'particlefilter', 'heartwall', 'b_tree', 'leukocyte', 'streamcluster', 'hybridsort', 'lavaMD', 'gaussian', 'mummergpu']
+    if suite_mode == "fast":
+        all_names = ['bfs', 'cfd', 'kmeans', 'backprop', 'nn']
+    else:
+        all_names = ['bfs', 'cfd', 'hotspot', 'lud', 'kmeans', 'srad', 'nn', 'nw', 'backprop', 'pathfinder', 'particlefilter', 'heartwall', 'b_tree', 'leukocyte', 'streamcluster', 'hybridsort', 'lavaMD', 'gaussian', 'mummergpu']
     completed_names = {c["name"] for c in completed_list}
 
     if is_running:
@@ -118,12 +167,12 @@ def update_live_telemetry(n, current_tab):
         status_sub = f"Active Kernel: {cur_desc} | Dispatched to: {cur_dev} | Elapsed: {elapsed:.1f}s"
     elif completed_cnt >= total_cnt and total_cnt > 0:
         badge_style = {"backgroundColor": "#1e3a8a", "color": "#60a5fa", "padding": "5px 14px", "borderRadius": "6px", "fontWeight": "700", "fontSize": "12px", "border": "1px solid #2563eb"}
-        header_text = f"19/19 RODINIA WORKLOADS PROFILED SUCCESSFULLY ({elapsed:.1f}s)"
-        status_sub = "Full 19-workload scientific suite profiled across NVIDIA RTX 5050 GPU and Host CPU"
+        header_text = f"{total_cnt}/{total_cnt} RODINIA WORKLOADS PROFILED SUCCESSFULLY ({elapsed:.1f}s)"
+        status_sub = f"Full {total_cnt}-workload scientific suite profiled across NVIDIA RTX 5050 GPU and Host CPU"
     else:
         badge_style = {"backgroundColor": "#334155", "color": "#94a3b8", "padding": "5px 14px", "borderRadius": "6px", "fontWeight": "600", "fontSize": "12px"}
-        header_text = "Rodinia 19-Workload Scientific Suite Ready"
-        status_sub = "19 Scientific Workloads configured across GPU (CUDA) and CPU (16 Cores)"
+        header_text = f"Rodinia Scientific Suite Ready ({total_cnt} Workloads)"
+        status_sub = f"{total_cnt} Scientific Workloads configured across GPU (CUDA) and CPU (16 Cores)"
 
     pills = []
     for w in all_names:
@@ -138,6 +187,41 @@ def update_live_telemetry(n, current_tab):
             p_text = w
         pills.append(html.Span(p_text, style=p_style))
 
+    recent_table = None
+    if completed_list:
+        df_comp = pd.DataFrame(completed_list)
+        cols_disp = ["index", "name", "domain", "device", "runtime_ms", "gpu_util"]
+        cols_exist = [c for c in cols_disp if c in df_comp.columns]
+        df_sub = df_comp[cols_exist].copy()
+        col_names = {"index": "#", "name": "Workload", "domain": "Domain", "device": "Device", "runtime_ms": "Runtime (ms)", "gpu_util": "GPU Util (%)"}
+        df_sub = df_sub.rename(columns=col_names)
+        
+        recent_table = html.Div(style={"marginTop": "15px", "borderTop": "1px solid #334155", "paddingTop": "12px"}, children=[
+            html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center", "marginBottom": "8px"}, children=[
+                html.Span(f"Live Execution Progress Log ({len(completed_list)}/{total_cnt} Workloads)", style={"fontSize": "13px", "fontWeight": "700", "color": "#38bdf8"}),
+                html.Span(f"Latest: {completed_list[-1]['name'].upper()} ({completed_list[-1]['runtime_ms']} ms | {completed_list[-1]['device']})", style={"fontSize": "12px", "color": "#94a3b8"}),
+            ]),
+            dash_table.DataTable(
+                data=df_sub.to_dict("records"),
+                columns=[{"name": c, "id": c} for c in df_sub.columns],
+                style_table={"maxHeight": "180px", "overflowY": "auto"},
+                style_header={"backgroundColor": "#334155", "color": "#f8fafc", "fontWeight": "bold", "fontSize": "12px"},
+                style_cell={"backgroundColor": "#0f172a", "color": "#cbd5e1", "fontSize": "12px", "padding": "6px 10px", "textAlign": "left"},
+                style_data_conditional=[
+                    {
+                        "if": {"filter_query": "{Device} = 'GPU'"},
+                        "color": "#34d399",
+                        "fontWeight": "600"
+                    },
+                    {
+                        "if": {"filter_query": "{Device} = 'CPU'"},
+                        "color": "#38bdf8",
+                        "fontWeight": "600"
+                    }
+                ]
+            )
+        ])
+
     banner_card = html.Div(style={"backgroundColor": "#1e293b", "padding": "16px 20px", "borderRadius": "8px", "border": "1px solid #38bdf8" if is_running else "1px solid #334155", "marginBottom": "20px"}, children=[
         html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center", "marginBottom": "10px"}, children=[
             html.Div([
@@ -149,7 +233,8 @@ def update_live_telemetry(n, current_tab):
         html.Div(style={"backgroundColor": "#0f172a", "borderRadius": "6px", "height": "8px", "overflow": "hidden", "marginBottom": "12px"}, children=[
             html.Div(style={"width": f"{pct}%", "height": "100%", "backgroundColor": "#38bdf8" if is_running else "#10b981", "transition": "width 0.4s ease-in-out"})
         ]),
-        html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "6px"}, children=pills)
+        html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "6px"}, children=pills),
+        recent_table if recent_table is not None else html.Div()
     ])
 
     # 2. Metric Cards
@@ -544,6 +629,63 @@ def render_tab_content(tab):
     elif tab == "tab-strategies":
         return render_strategies_tab()
     return render_telemetry_tab()
+
+
+# ==============================================================================
+# BENCHMARK RUNNER ACTION CALLBACKS
+# ==============================================================================
+@app.callback(
+    Output("benchmark-action-msg", "children"),
+    Input("btn-run-benchmark", "n_clicks"),
+    State("benchmark-suite-mode", "value"),
+    prevent_initial_call=True
+)
+def handle_benchmark_click(n_clicks, mode):
+    if not n_clicks:
+        raise dash.exceptions.PreventUpdate
+    ok, msg = api.trigger_benchmark(mode=mode)
+    if ok:
+        return html.Span(f"🚀 {msg} Streaming live progress and telemetry below...", style={"color": "#34d399"})
+    else:
+        return html.Span(f"⚠️ {msg}", style={"color": "#f59e0b"})
+
+
+@app.callback(
+    [Output("btn-run-benchmark", "disabled"),
+     Output("btn-run-benchmark", "children"),
+     Output("btn-run-benchmark", "style")],
+    Input("telemetry-interval", "n_intervals")
+)
+def sync_benchmark_button_state(n):
+    running = api.is_benchmark_active()
+    if running:
+        bench = api.get_live_benchmark_status()
+        cur = bench.get("current_workload_name", "").upper()
+        cnt = bench.get("completed_count", 0)
+        tot = bench.get("total_workloads", 19)
+        label = f"⏳ Running: {cur} ({cnt+1}/{tot})..." if cur else "⏳ Running Benchmark..."
+        return True, label, {
+            "backgroundColor": "#334155",
+            "color": "#94a3b8",
+            "border": "1px solid #475569",
+            "padding": "10px 22px",
+            "borderRadius": "6px",
+            "cursor": "not-allowed",
+            "fontWeight": "700",
+            "fontSize": "13px",
+        }
+    else:
+        return False, "▶ Run Benchmark Suite", {
+            "backgroundColor": "#0284c7",
+            "color": "#ffffff",
+            "border": "none",
+            "padding": "10px 22px",
+            "borderRadius": "6px",
+            "cursor": "pointer",
+            "fontWeight": "700",
+            "fontSize": "13px",
+            "boxShadow": "0 2px 6px rgba(2, 132, 199, 0.4)",
+        }
 
 
 if __name__ == "__main__":
